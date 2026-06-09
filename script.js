@@ -1,12 +1,11 @@
 // ==========================================
-// PARÂMETROS DE CONFIGURAÇÃO (Otimizados)
+// PARÂMETROS DE CONFIGURAÇÃO 
 // ==========================================
-// Detecta se é dispositivo móvel para aliviar o processamento
 const isMobile = window.innerWidth < 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 const CONFIG = {
-    STAR_COUNT: isMobile ? 1500 : 6000,     // Reduzido no mobile para não travar a GPU
-    NEBULA_COUNT: isMobile ? 6 : 14,        // Gradientes sobrepostos são vilões do desempenho mobile
+    STAR_COUNT: isMobile ? 1500 : 6000,     
+    NEBULA_COUNT: isMobile ? 6 : 14,        
     PARTICLE_COUNT: isMobile ? 100 : 350,   
     ZOOM_MIN: 0.5,
     ZOOM_MAX: 4.0,
@@ -25,7 +24,6 @@ const ctx = canvas.getContext('2d');
 let scaleFactor = 1;
 
 function resize() {
-    // Tratamento para evitar que teclados virtuais quebrem a altura no mobile
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     
@@ -39,7 +37,7 @@ resize();
 window.addEventListener('resize', resize);
 
 // ==========================================
-// CAMERA SYSTEM
+// CAMERA SYSTEM (Com suporte a Touch Pinch Zoom)
 // ==========================================
 const camera = {
     zoom: 1,
@@ -47,6 +45,7 @@ const camera = {
     smoothness: 0.06
 };
 
+// Controle de Zoom via mouse (PC)
 window.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (e.deltaY > 0) {
@@ -56,6 +55,41 @@ window.addEventListener('wheel', (e) => {
     }
     camera.targetZoom = Math.max(CONFIG.ZOOM_MIN, Math.min(CONFIG.ZOOM_MAX, camera.targetZoom));
 }, { passive: false });
+
+// Controle de Zoom via gestos com dois dedos (Celular)
+let initialTouchDist = null;
+
+window.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+        e.preventDefault(); // Impede o navegador de dar aquele zoom de página quebrado
+        
+        // Calcula a distância atual entre os dois dedos na tela
+        const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+
+        if (initialTouchDist === null) {
+            initialTouchDist = dist;
+        } else {
+            // Calcula o multiplicador com base no movimento dos dedos
+            const factor = dist / initialTouchDist;
+            if (factor > 1) {
+                camera.targetZoom *= 1.03; // Dando zoom (afastando os dedos)
+            } else if (factor < 1) {
+                camera.targetZoom *= 0.97; // Tirando zoom (juntando os dedos)
+            }
+            camera.targetZoom = Math.max(CONFIG.ZOOM_MIN, Math.min(CONFIG.ZOOM_MAX, camera.targetZoom));
+            initialTouchDist = dist;
+        }
+    }
+}, { passive: false });
+
+window.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+        initialTouchDist = null; // Reseta as variáveis ao tirar os dedos da tela
+    }
+});
 
 // ==========================================
 // DATA POPULATION
@@ -171,7 +205,7 @@ heroPlanets.forEach(hero => {
 const meteors = [];
 
 function spawnMeteor(){
-    if (meteors.length > 3) return; // Limita meteoros simultâneos
+    if (meteors.length > 3) return; 
     meteors.push({
         x: Math.random() * canvas.width,
         y: -50,
@@ -190,7 +224,7 @@ setInterval(() => {
 }, isMobile ? 5000 : 3500);
 
 const coreParticles = [];
-const coreCount = isMobile ? 60 : 160; // Menos partículas rodando no centro
+const coreCount = isMobile ? 60 : 160; 
 for(let i = 0; i < coreCount; i++){
     coreParticles.push({
         angle: Math.random() * Math.PI * 2,
@@ -261,13 +295,12 @@ function openHeroCard(hero, x, y){
 }
 
 // ==========================================
-// RENDER FUNCTIONS (Otimizadas para performance)
+// RENDER FUNCTIONS
 // ==========================================
 function drawSpaceBackground() {
-    ctx.fillStyle = CONFIG.COLORS.spaceGrad[2]; // Preenchimento sólido rápido de fundo
+    ctx.fillStyle = CONFIG.COLORS.spaceGrad[2]; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Renderiza o gradiente radial de fundo apenas em telas maiores
     if(!isMobile) {
         const gradient = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 0, canvas.width / 2, canvas.height / 2, canvas.width);
         gradient.addColorStop(0, CONFIG.COLORS.spaceGrad[0]);
@@ -297,7 +330,6 @@ function drawNebulas() {
 }
 
 function drawStars(time) {
-    // Desativa efeitos de sombra pesados no celular para economizar CPU
     if (!isMobile) {
         ctx.shadowColor = 'rgba(255,255,255,.8)';
     }
@@ -313,7 +345,7 @@ function drawStars(time) {
 
         ctx.beginPath();
         ctx.fillStyle = `rgba(255,255,255,${0.2 + twinkle * 0.8})`;
-        if (!isMobile) ctx.shadowBlur = 6 + twinkle * 6; // Só brilha no PC
+        if (!isMobile) ctx.shadowBlur = 6 + twinkle * 6; 
         ctx.arc(x, y, star.radius * (camera.zoom * 0.2 + 1), 0, Math.PI * 2);
         ctx.fill();
     });
@@ -368,14 +400,12 @@ function drawHeroPlanets(time){
 
         const radius = hero.radius * camera.zoom * scaleFactor;
 
-        // Órbita sutil
         ctx.beginPath();
         ctx.strokeStyle = "rgba(255,255,255,.04)";
         ctx.lineWidth = 1;
         ctx.ellipse(canvas.width/2, canvas.height/2, hero.orbit * camera.zoom * scaleFactor, hero.orbit * 0.55 * camera.zoom * scaleFactor, 0, 0, Math.PI*2);
         ctx.stroke();
 
-        // Glow externo do planeta (Removido blur no mobile)
         ctx.save();
         const glow = ctx.createRadialGradient(px, py, 0, px, py, radius * 2.2);
         glow.addColorStop(0, hero.color + "66");
@@ -386,7 +416,6 @@ function drawHeroPlanets(time){
         ctx.fill();
         ctx.restore();
 
-        // Máscara do Planeta
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -400,7 +429,6 @@ function drawHeroPlanets(time){
         }
         ctx.restore();
 
-        // Sombras e Volume 3D Esférico
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -415,7 +443,6 @@ function drawHeroPlanets(time){
         ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
         ctx.restore();
 
-        // Brilho na borda ativa (Neon)
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.strokeStyle = hero.color;
@@ -454,7 +481,7 @@ function drawMeteors() {
 }
 
 function drawLensFlare(time) {
-    if (isMobile) return; // Desativa o efeito reflexo de lente no mobile por consumo de GPU
+    if (isMobile) return; 
     const x = canvas.width / 2;
     const y = canvas.height / 2;
 
@@ -522,9 +549,7 @@ function drawGleycianeCore(time) {
     ctx.restore();
 }
 
-// =====================
 // INTERACTIVE EVENTS
-// =====================
 function handleInteraction(clientX, clientY) {
     heroPlanets.forEach(hero => {
         const dist = Math.hypot(clientX - hero.screenX, clientY - hero.screenY);
@@ -541,8 +566,11 @@ window.addEventListener("click", (e) => {
 });
 
 window.addEventListener("touchstart", (e) => {
-    const touch = e.touches[0];
-    if (touch) handleInteraction(touch.clientX, touch.clientY);
+    // Se for toque de 1 dedo, checa clique no planeta
+    if (e.touches.length === 1) {
+        const touch = e.touches[0];
+        handleInteraction(touch.clientX, touch.clientY);
+    }
 });
 
 // ==========================================
@@ -564,5 +592,4 @@ function animate(time) {
     requestAnimationFrame(animate);
 }
 
-// Inicializa o loop de animação
 animate(0);
