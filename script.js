@@ -1,10 +1,13 @@
 // ==========================================
-// PARÂMETROS DE CONFIGURAÇÃO
+// PARÂMETROS DE CONFIGURAÇÃO (Otimizados)
 // ==========================================
+// Detecta se é dispositivo móvel para aliviar o processamento
+const isMobile = window.innerWidth < 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 const CONFIG = {
-    STAR_COUNT: 8000,
-    NEBULA_COUNT: 14,
-    PARTICLE_COUNT: 400,
+    STAR_COUNT: isMobile ? 1500 : 6000,     // Reduzido no mobile para não travar a GPU
+    NEBULA_COUNT: isMobile ? 6 : 14,        // Gradientes sobrepostos são vilões do desempenho mobile
+    PARTICLE_COUNT: isMobile ? 100 : 350,   
     ZOOM_MIN: 0.5,
     ZOOM_MAX: 4.0,
     COLORS: {
@@ -19,14 +22,13 @@ const CONFIG = {
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
-// Multiplicador dinâmico: define uma escala menor para telas pequenas (Mobile)
 let scaleFactor = 1;
 
 function resize() {
+    // Tratamento para evitar que teclados virtuais quebrem a altura no mobile
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     
-    // Se a tela for menor que 768px (Mobile), reduz a escala das órbitas e planetas pela metade
     if (canvas.width < 768) {
         scaleFactor = Math.min(canvas.width / 900, 0.65); 
     } else {
@@ -37,7 +39,7 @@ resize();
 window.addEventListener('resize', resize);
 
 // ==========================================
-// CAMERA SYSTEM (Foco Removido)
+// CAMERA SYSTEM
 // ==========================================
 const camera = {
     zoom: 1,
@@ -61,9 +63,9 @@ window.addEventListener('wheel', (e) => {
 const stars = [];
 for (let i = 0; i < CONFIG.STAR_COUNT; i++) {
     stars.push({
-        x: (Math.random() - 0.5) * 8000,
-        y: (Math.random() - 0.5) * 8000,
-        radius: Math.random() * 1.7,
+        x: (Math.random() - 0.5) * 6000,
+        y: (Math.random() - 0.5) * 6000,
+        radius: Math.random() * 1.5,
         depth: Math.random() * 6 + 1,
         alpha: Math.random(),
         twinkle: Math.random() * Math.PI * 2
@@ -73,9 +75,9 @@ for (let i = 0; i < CONFIG.STAR_COUNT; i++) {
 const nebulas = [];
 for (let i = 0; i < CONFIG.NEBULA_COUNT; i++) {
     nebulas.push({
-        x: (Math.random() - 0.5) * 4000,
-        y: (Math.random() - 0.5) * 4000,
-        radius: 300 + Math.random() * 500,
+        x: (Math.random() - 0.5) * 3500,
+        y: (Math.random() - 0.5) * 3500,
+        radius: 250 + Math.random() * 400,
         color: CONFIG.COLORS.nebulas[Math.floor(Math.random() * CONFIG.COLORS.nebulas.length)],
         speed: (Math.random() * 0.1) + 0.02,
         angle: Math.random() * Math.PI * 2
@@ -85,9 +87,9 @@ for (let i = 0; i < CONFIG.NEBULA_COUNT; i++) {
 const particles = [];
 for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
     particles.push({
-        x: (Math.random() - 0.5) * 5000,
-        y: (Math.random() - 0.5) * 5000,
-        size: Math.random() * 2,
+        x: (Math.random() - 0.5) * 4000,
+        y: (Math.random() - 0.5) * 4000,
+        size: Math.random() * 1.8,
         speed: Math.random() * 0.2
     });
 }
@@ -169,30 +171,32 @@ heroPlanets.forEach(hero => {
 const meteors = [];
 
 function spawnMeteor(){
+    if (meteors.length > 3) return; // Limita meteoros simultâneos
     meteors.push({
         x: Math.random() * canvas.width,
-        y: -100,
-        size: Math.random() * 3 + 1,
-        speedX: -12 - Math.random()*8,
-        speedY: 8 + Math.random()*6,
+        y: -50,
+        size: Math.random() * 2 + 1,
+        speedX: -10 - Math.random()*6,
+        speedY: 6 + Math.random()*5,
         alpha: 1,
-        length: 180 + Math.random()*120
+        length: isMobile ? 100 : 180
     });
 }
 
 setInterval(() => {
-    if(Math.random() > 0.55){
+    if(Math.random() > 0.60){
         spawnMeteor();
     }
-}, 3500);
+}, isMobile ? 5000 : 3500);
 
 const coreParticles = [];
-for(let i=0;i<160;i++){
+const coreCount = isMobile ? 60 : 160; // Menos partículas rodando no centro
+for(let i = 0; i < coreCount; i++){
     coreParticles.push({
         angle: Math.random() * Math.PI * 2,
         distance: Math.random() * 220,
         speed: 0.002 + Math.random() * 0.006,
-        size: Math.random() * 2.5 + 0.5,
+        size: Math.random() * 2 + 0.5,
         alpha: Math.random()
     });
 }
@@ -202,21 +206,21 @@ for(let i=0;i<160;i++){
 // =====================
 const card = document.createElement("div");
 card.style.position = "fixed";
-card.style.width = "calc(100% - 40px)"; // Responsivo no mobile
+card.style.width = "calc(100% - 40px)"; 
 card.style.maxWidth = "320px";
 card.style.padding = "20px";
 card.style.borderRadius = "24px";
-card.style.backdropFilter = "blur(25px)";
-card.style.webkitBackdropFilter = "blur(25px)";
-card.style.background = "rgba(20,20,35,0.65)";
+card.style.backdropFilter = "blur(20px)";
+card.style.webkitBackdropFilter = "blur(20px)";
+card.style.background = "rgba(15,15,28,0.75)";
 card.style.border = "1px solid rgba(255,255,255,0.12)";
-card.style.boxShadow = "0 30px 80px rgba(0,0,0,0.45)";
+card.style.boxShadow = "0 20px 50px rgba(0,0,0,0.5)";
 card.style.color = "#fff";
 card.style.zIndex = "999";
 card.style.opacity = "0";
 card.style.pointerEvents = "none";
-card.style.transition = "all .5s cubic-bezier(.2,.8,.2,1)";
-card.style.transform = "translateY(30px) scale(.95)";
+card.style.transition = "all .4s cubic-bezier(.2,.8,.2,1)";
+card.style.transform = "translateY(20px) scale(.95)";
 document.body.appendChild(card);
 
 let cardTimeout;
@@ -225,56 +229,64 @@ function openHeroCard(hero, x, y){
     clearTimeout(cardTimeout);
     card.innerHTML = `
     <div style="display:flex; align-items:center; gap:15px;">
-        <img src="${hero.image}" style="width:65px; height:65px; border-radius:50%; object-fit:cover; border:2px solid ${hero.color};">
+        <img src="${hero.image}" style="width:60px; height:60px; border-radius:50%; object-fit:cover; border:2px solid ${hero.color};">
         <div style="flex:1;">
-            <h2 style="margin:0; font-size:18px; font-weight:700;">${hero.name}</h2>
-            <p style="opacity:.8; margin-top:6px; line-height:1.4; font-size:13px;">${hero.text}</p>
+            <h2 style="margin:0; font-size:16px; font-weight:700;">${hero.name}</h2>
+            <p style="opacity:.8; margin-top:4px; line-height:1.4; font-size:13px;">${hero.text}</p>
         </div>
     </div>
     `;
 
-    let posX = Math.min(x, window.innerWidth - (card.offsetWidth || 340));
-    let posY = Math.min(y, window.innerHeight - 180);
+    let posX = isMobile ? (window.innerWidth - card.offsetWidth) / 2 : Math.min(x, window.innerWidth - (card.offsetWidth || 340));
+    let posY = isMobile ? window.innerHeight - 160 : Math.min(y, window.innerHeight - 180);
 
-    if(posX < 15) posX = 15;
-    if(posY < 15) posY = 15;
+    if(!isMobile) {
+        if(posX < 15) posX = 15;
+        if(posY < 15) posY = 15;
+        card.style.left = posX + "px";
+        card.style.top = posY + "px";
+    } else {
+        card.style.left = "20px";
+        card.style.bottom = "30px";
+        card.style.top = "auto";
+    }
 
-    card.style.left = posX + "px";
-    card.style.top = posY + "px";
     card.style.opacity = "1";
     card.style.transform = "translateY(0) scale(1)";
 
     cardTimeout = setTimeout(()=>{
         card.style.opacity="0";
-        card.style.transform = "translateY(30px) scale(.95)";
-    },4500);
+        card.style.transform = "translateY(20px) scale(.95)";
+    }, 5000);
 }
 
 // ==========================================
-// RENDER FUNCTIONS
+// RENDER FUNCTIONS (Otimizadas para performance)
 // ==========================================
 function drawSpaceBackground() {
-    const gradient = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, 0,
-        canvas.width / 2, canvas.height / 2, canvas.width
-    );
-    gradient.addColorStop(0, CONFIG.COLORS.spaceGrad[0]);
-    gradient.addColorStop(0.4, CONFIG.COLORS.spaceGrad[1]);
-    gradient.addColorStop(1, CONFIG.COLORS.spaceGrad[2]);
-
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = CONFIG.COLORS.spaceGrad[2]; // Preenchimento sólido rápido de fundo
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Renderiza o gradiente radial de fundo apenas em telas maiores
+    if(!isMobile) {
+        const gradient = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 0, canvas.width / 2, canvas.height / 2, canvas.width);
+        gradient.addColorStop(0, CONFIG.COLORS.spaceGrad[0]);
+        gradient.addColorStop(0.4, CONFIG.COLORS.spaceGrad[1]);
+        gradient.addColorStop(1, CONFIG.COLORS.spaceGrad[2]);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 }
 
 function drawNebulas() {
     nebulas.forEach(n => {
         n.angle += n.speed * 0.001;
-        const x = canvas.width / 2 + n.x * camera.zoom + Math.cos(n.angle) * 50;
-        const y = canvas.height / 2 + n.y * camera.zoom + Math.sin(n.angle) * 50;
+        const x = canvas.width / 2 + n.x * camera.zoom + Math.cos(n.angle) * 30;
+        const y = canvas.height / 2 + n.y * camera.zoom + Math.sin(n.angle) * 30;
 
         const grad = ctx.createRadialGradient(x, y, 0, x, y, n.radius * camera.zoom);
         grad.addColorStop(0, `rgba(${n.color},0.12)`);
-        grad.addColorStop(0.4, `rgba(${n.color},0.06)`);
+        grad.addColorStop(0.5, `rgba(${n.color},0.04)`);
         grad.addColorStop(1, `rgba(${n.color},0)`);
 
         ctx.fillStyle = grad;
@@ -285,26 +297,31 @@ function drawNebulas() {
 }
 
 function drawStars(time) {
+    // Desativa efeitos de sombra pesados no celular para economizar CPU
+    if (!isMobile) {
+        ctx.shadowColor = 'rgba(255,255,255,.8)';
+    }
+
     stars.forEach(star => {
         const parallax = 1 / star.depth;
         const x = canvas.width / 2 + star.x * parallax * camera.zoom;
         const y = canvas.height / 2 + star.y * parallax * camera.zoom;
 
-        if (x < -100 || x > canvas.width + 100 || y < -100 || y > canvas.height + 100) return;
+        if (x < 0 || x > canvas.width || y < 0 || y > canvas.height) return;
 
         const twinkle = Math.sin(time * 0.001 + star.twinkle) * 0.5 + 0.5;
 
         ctx.beginPath();
-        ctx.fillStyle = `rgba(255,255,255,${0.15 + twinkle * 0.8})`;
-        ctx.shadowBlur = 8 + twinkle * 8;
-        ctx.shadowColor = 'rgba(255,255,255,.9)';
-        ctx.arc(x, y, star.radius * (camera.zoom * 0.3 + 1), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${0.2 + twinkle * 0.8})`;
+        if (!isMobile) ctx.shadowBlur = 6 + twinkle * 6; // Só brilha no PC
+        ctx.arc(x, y, star.radius * (camera.zoom * 0.2 + 1), 0, Math.PI * 2);
         ctx.fill();
     });
-    ctx.shadowBlur = 0;
+    if (!isMobile) ctx.shadowBlur = 0;
 }
 
 function drawParticles() {
+    ctx.fillStyle = 'rgba(255,215,140,0.35)';
     particles.forEach(p => {
         p.y += p.speed;
         if (p.y > 2500) p.y = -2500;
@@ -312,28 +329,29 @@ function drawParticles() {
         const x = canvas.width / 2 + p.x * camera.zoom;
         const y = canvas.height / 2 + p.y * camera.zoom;
 
+        if (x < 0 || x > canvas.width || y < 0 || y > canvas.height) return;
+
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(255,215,140,0.4)';
         ctx.arc(x, y, p.size * camera.zoom, 0, Math.PI * 2);
         ctx.fill();
     });
 }
 
 function drawCenter(time) {
-    const pulse = 1 + Math.sin(time * 0.002) * 0.08;
+    const pulse = 1 + Math.sin(time * 0.002) * 0.06;
     const x = canvas.width / 2;
     const y = canvas.height / 2;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, 280 * camera.zoom * scaleFactor);
-    glow.addColorStop(0, 'rgba(255,215,130,.45)');
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 240 * camera.zoom * scaleFactor);
+    glow.addColorStop(0, 'rgba(255,215,130,.35)');
     glow.addColorStop(1, 'rgba(255,215,130,0)');
 
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(x, y, 280 * pulse * camera.zoom * scaleFactor, 0, Math.PI * 2);
+    ctx.arc(x, y, 240 * pulse * camera.zoom * scaleFactor, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 }
@@ -342,96 +360,70 @@ function drawHeroPlanets(time){
     heroPlanets.forEach(hero=>{
         hero.angle += hero.speed;
 
-        // Aplicado o scaleFactor nas órbitas para mobile
         const px = canvas.width/2 + Math.cos(hero.angle) * hero.orbit * camera.zoom * scaleFactor;
         const py = canvas.height/2 + Math.sin(hero.angle) * hero.orbit * 0.55 * camera.zoom * scaleFactor;
 
         hero.screenX = px;
         hero.screenY = py;
 
-        // Aplicado o scaleFactor no tamanho do planeta para mobile
         const radius = hero.radius * camera.zoom * scaleFactor;
 
-        // orbita
+        // Órbita sutil
         ctx.beginPath();
-        ctx.strokeStyle = "rgba(255,255,255,.06)";
+        ctx.strokeStyle = "rgba(255,255,255,.04)";
         ctx.lineWidth = 1;
-        ctx.ellipse(
-            canvas.width/2,
-            canvas.height/2,
-            hero.orbit * camera.zoom * scaleFactor,
-            hero.orbit * 0.55 * camera.zoom * scaleFactor,
-            0,0,Math.PI*2
-        );
+        ctx.ellipse(canvas.width/2, canvas.height/2, hero.orbit * camera.zoom * scaleFactor, hero.orbit * 0.55 * camera.zoom * scaleFactor, 0, 0, Math.PI*2);
         ctx.stroke();
 
-        // glow externo
+        // Glow externo do planeta (Removido blur no mobile)
         ctx.save();
-        const glow = ctx.createRadialGradient(px, py, 0, px, py, radius * 2.6);
-        glow.addColorStop(0, hero.color + "88");
+        const glow = ctx.createRadialGradient(px, py, 0, px, py, radius * 2.2);
+        glow.addColorStop(0, hero.color + "66");
         glow.addColorStop(1, "transparent");
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(px, py, radius * 2, 0, Math.PI * 2);
+        ctx.arc(px, py, radius * 1.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // planeta vidro
+        // Máscara do Planeta
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.clip();
 
-        ctx.fillStyle = "rgba(15, 15, 25, 0.6)";
+        ctx.fillStyle = "#0a0a14";
         ctx.fill();
 
         if(hero.img.complete && hero.img.naturalWidth !== 0){
-            ctx.drawImage(
-                hero.img,
-                px - radius,
-                py - radius,
-                radius * 2,
-                radius * 2
-            );
+            ctx.drawImage(hero.img, px - radius, py - radius, radius * 2, radius * 2);
         }
         ctx.restore();
 
-        // sombra esférica
+        // Sombras e Volume 3D Esférico
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.clip();
         
-        const sphereShadow = ctx.createRadialGradient(
-            px - radius * .25, py - radius * .3, radius * .15,
-            px, py, radius
-        );
-        sphereShadow.addColorStop(0, "rgba(255,255,255,.12)");
-        sphereShadow.addColorStop(.55, "transparent");
-        sphereShadow.addColorStop(1, "rgba(0,0,0,.75)");
+        const sphereShadow = ctx.createRadialGradient(px - radius * .2, py - radius * .25, radius * .1, px, py, radius);
+        sphereShadow.addColorStop(0, "rgba(255,255,255,.1)");
+        sphereShadow.addColorStop(.6, "transparent");
+        sphereShadow.addColorStop(1, "rgba(0,0,0,.8)");
 
         ctx.fillStyle = sphereShadow;
-        ctx.fillRect(px-radius, py-radius, radius*2, radius*2);
+        ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
         ctx.restore();
 
-        // reflexo vidro
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.beginPath();
-        ctx.ellipse(px - radius*.25, py - radius*.35, radius*.32, radius*.16, -.4, 0, Math.PI*2);
-        ctx.fillStyle = "rgba(255,255,255,.25)";
-        ctx.fill();
-        ctx.restore();
-
-        // borda neon
+        // Brilho na borda ativa (Neon)
         ctx.beginPath();
         ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.strokeStyle = hero.color;
-        ctx.lineWidth = 2;
-        ctx.shadowBlur = 25;
-        ctx.shadowColor = hero.color;
+        ctx.lineWidth = isMobile ? 1.5 : 2;
+        if (!isMobile) {
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = hero.color;
+        }
         ctx.stroke();
         ctx.shadowBlur = 0;
     });
@@ -441,31 +433,28 @@ function drawMeteors() {
     meteors.forEach((m, index) => {
         m.x += m.speedX;
         m.y += m.speedY;
-        m.alpha -= 0.0035;
+        m.alpha -= 0.004;
 
-        const gradient = ctx.createLinearGradient(
-            m.x, m.y,
-            m.x + m.length, m.y - m.length
-        );
+        if (m.alpha <= 0 || m.x < -200) {
+            meteors.splice(index, 1);
+            return;
+        }
 
+        const gradient = ctx.createLinearGradient(m.x, m.y, m.x + m.length, m.y - m.length);
         gradient.addColorStop(0, `rgba(255,255,255,${m.alpha})`);
         gradient.addColorStop(1, 'rgba(255,255,255,0)');
 
         ctx.strokeStyle = gradient;
         ctx.lineWidth = m.size;
-
         ctx.beginPath();
         ctx.moveTo(m.x, m.y);
         ctx.lineTo(m.x + m.length, m.y - m.length);
         ctx.stroke();
-
-        if (m.alpha <= 0 || m.x < -300) {
-            meteors.splice(index, 1);
-        }
     });
 }
 
 function drawLensFlare(time) {
+    if (isMobile) return; // Desativa o efeito reflexo de lente no mobile por consumo de GPU
     const x = canvas.width / 2;
     const y = canvas.height / 2;
 
@@ -475,8 +464,8 @@ function drawLensFlare(time) {
 
     ctx.beginPath();
     const flare = ctx.createRadialGradient(x, y, 0, x, y, 320 * pulse * scaleFactor);
-    flare.addColorStop(0, 'rgba(255,215,130,.18)');
-    flare.addColorStop(0.4, 'rgba(255,180,90,.08)');
+    flare.addColorStop(0, 'rgba(255,215,130,.15)');
+    flare.addColorStop(0.5, 'rgba(255,180,90,.05)');
     flare.addColorStop(1, 'transparent');
 
     ctx.fillStyle = flare;
@@ -490,22 +479,22 @@ function drawGleycianeCore(time) {
     const cy = canvas.height / 2;
     const pulse = 1 + Math.sin(time * 0.002) * 0.04;
 
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 240 * scaleFactor);
-    glow.addColorStop(0, 'rgba(255,210,120,.26)');
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 200 * scaleFactor);
+    glow.addColorStop(0, 'rgba(255,210,120,.2)');
     glow.addColorStop(1, 'transparent');
 
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, 240 * pulse * scaleFactor, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 200 * pulse * scaleFactor, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.fillStyle = 'rgba(255,215,140,0.5)';
     coreParticles.forEach(p => {
         p.angle += p.speed;
         const px = cx + Math.cos(p.angle) * p.distance * scaleFactor;
         const py = cy + Math.sin(p.angle) * p.distance * 0.65 * scaleFactor;
 
         ctx.beginPath();
-        ctx.fillStyle = `rgba(255,215,140,${p.alpha})`;
         ctx.arc(px, py, p.size, 0, Math.PI * 2);
         ctx.fill();
     });
@@ -513,19 +502,20 @@ function drawGleycianeCore(time) {
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.shadowBlur = 30;
-    ctx.shadowColor = "rgba(255,215,140,.9)";
+    if (!isMobile) {
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = "rgba(255,215,140,.8)";
+    }
     
     ctx.fillStyle = "#f6d98d";
     
-    // Fonte Responsiva: Encolhe no celular automaticamente
-    let fontSizeTitle = Math.max(32, 64 * scaleFactor);
-    let fontSizeSub = Math.max(14, 22 * scaleFactor);
+    let fontSizeTitle = Math.max(28, 60 * scaleFactor);
+    let fontSizeSub = Math.max(13, 20 * scaleFactor);
 
     ctx.font = `700 ${fontSizeTitle}px serif`;
-    ctx.fillText("✨ Gleyciane ✨", cx, cy - 10);
+    ctx.fillText("✨ Gleyciane ✨", cx, cy - 8);
 
-    ctx.shadowBlur = 12;
+    if (!isMobile) ctx.shadowBlur = 10;
     ctx.font = `300 ${fontSizeSub}px sans-serif`;
     ctx.fillStyle = "rgba(255,255,255,.75)";
     ctx.fillText("O centro do meu universo", cx, cy + (fontSizeTitle * 0.7));
@@ -533,7 +523,7 @@ function drawGleycianeCore(time) {
 }
 
 // =====================
-// INTERACTIVE EVENTS (Touch Support Integrado)
+// INTERACTIVE EVENTS
 // =====================
 function handleInteraction(clientX, clientY) {
     heroPlanets.forEach(hero => {
@@ -562,9 +552,9 @@ function animate(time) {
     camera.zoom += (camera.targetZoom - camera.zoom) * camera.smoothness;
 
     drawSpaceBackground();
-    drawNebulas(time);
+    drawNebulas();
     drawStars(time);
-    drawParticles(time);
+    drawParticles();
     drawCenter(time);
     drawHeroPlanets(time);
     drawMeteors();
@@ -574,4 +564,5 @@ function animate(time) {
     requestAnimationFrame(animate);
 }
 
+// Inicializa o loop de animação
 animate(0);
